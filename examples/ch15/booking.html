@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Room Booking Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a;background:#f6f7f9}
+main{max-width:32rem;margin:0 auto;padding:1rem}
+h1{font-size:1.4rem;margin:.25rem 0 .5rem}
+h2{font-size:1.1rem;margin:1.25rem 0 .25rem}
+.note{color:#3d3d3d;font-size:.95rem;margin:0 0 1rem}
+form{background:#fff;border:1px solid #c5c9d3;border-radius:8px;padding:1rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:.5rem}
+.row{display:flex;flex-wrap:wrap;gap:1rem}
+.row>div{flex:1 1 7rem;min-width:0}
+label{display:block;font-weight:600;margin-bottom:.25rem}
+select,button{font:inherit;width:100%;min-height:44px;padding:.4rem .5rem;border:1px solid #545b6b;border-radius:6px;background:#fff;color:inherit}
+button{margin-top:1rem;background:#0b5cad;border-color:#0b5cad;color:#fff;font-weight:700;cursor:pointer}
+button:hover{background:#094a8b}
+select:focus-visible,button:focus-visible{outline:3px solid #b34d00;outline-offset:2px}
+#msg{min-height:1.5em;margin:.75rem 0 0;font-weight:600;overflow-wrap:anywhere}
+#msg.ok{color:#14632b}
+#msg.err{color:#a4161a}
+ul{margin:0;padding-left:1.25rem}
+li{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Book Meeting Room A</h1>
+<p class="note" id="help">Fictional demo: one room, one day, 09:00 to 12:00 in 30-minute steps. Bookings may touch but not overlap. Everything resets when you reload.</p>
+<form id="form" autocomplete="off" aria-describedby="help" novalidate>
+<fieldset>
+<legend>New booking</legend>
+<div class="row">
+<div><label for="start">Start time</label><select id="start" name="start" autocomplete="off"></select></div>
+<div><label for="end">End time</label><select id="end" name="end" autocomplete="off"></select></div>
+</div>
+</fieldset>
+<button id="book" type="submit">Book room</button>
+<p id="msg" role="status" aria-live="polite"></p>
+</form>
+<h2 id="sched">Schedule</h2>
+<ul id="list" aria-labelledby="sched"></ul>
+</main>
+<script>
+(() => {
+  "use strict";
+  const OPEN = 540, CLOSE = 720, STEP = 30;
+  const bookings = [
+    { s: 540, e: 570, t: "Team standup" },
+    { s: 660, e: 690, t: "Design review" }
+  ];
+  const $ = id => document.getElementById(id);
+  const start = $("start"), end = $("end"), msg = $("msg"), list = $("list");
+  const fmt = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+  for (let m = OPEN; m < CLOSE; m += STEP) start.add(new Option(fmt(m), String(m), m === 600, m === 600));
+  for (let m = OPEN + STEP; m <= CLOSE; m += STEP) end.add(new Option(fmt(m), String(m), m === 630, m === 630));
+
+  function render() {
+    list.textContent = "";
+    bookings.slice().sort((a, b) => a.s - b.s).forEach(b => {
+      const li = document.createElement("li");
+      li.textContent = fmt(b.s) + " to " + fmt(b.e) + ": " + b.t;
+      list.append(li);
+    });
+  }
+
+  function say(text, kind) {
+    msg.textContent = text;
+    msg.className = kind || "";
+  }
+
+  function clear() { say("", ""); }
+  [start, end].forEach(el => { el.addEventListener("input", clear); el.addEventListener("change", clear); });
+
+  $("form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const s = Number(start.value), e = Number(end.value);
+    if (!(e > s)) {
+      say("Not booked: end time must be after start time.", "err");
+      end.focus();
+      return;
+    }
+    const hit = bookings.find(b => s < b.e && b.s < e);
+    if (hit) {
+      say("Not booked: " + fmt(s) + " to " + fmt(e) + " overlaps " + hit.t + " (" + fmt(hit.s) + " to " + fmt(hit.e) + "). Choose another time.", "err");
+      start.focus();
+      return;
+    }
+    bookings.push({ s, e, t: "Your booking" });
+    render();
+    say("Booked " + fmt(s) + " to " + fmt(e) + ".", "ok");
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

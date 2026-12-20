@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Flashcards</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#eef1f8;color:#1b2333;display:flex;justify-content:center;align-items:flex-start;padding:1rem}
+main{width:100%;max-width:32rem;margin-top:2rem;background:#fff;border-radius:1rem;padding:1.5rem;box-shadow:0 6px 24px rgba(20,30,60,.12)}
+h1{margin:0 0 .5rem;font-size:1.5rem}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;color:#3d4a63;font-weight:600}
+#question{font-size:1.25rem;font-weight:600;margin:1.25rem 0 1rem;overflow-wrap:anywhere}
+label{display:block;font-weight:600;margin-bottom:.25rem}
+input{width:100%;font:inherit;padding:.65rem .75rem;border:2px solid #6b7894;border-radius:.5rem}
+input:disabled{background:#f1f3f7}
+input:focus-visible,button:focus-visible{outline:3px solid #e09a00;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+button{font:inherit;font-weight:600;min-height:44px;padding:.6rem 1.1rem;border-radius:.5rem;border:2px solid #1f4fbf;background:#1f4fbf;color:#fff;cursor:pointer}
+button:hover:not(:disabled){background:#173d94}
+button.alt{background:#fff;color:#1f4fbf}
+button.alt:hover{background:#e8eefc}
+button:disabled{opacity:.5;cursor:not-allowed}
+#feedback{min-height:3rem;margin-top:1rem;padding:.75rem;border-radius:.5rem;overflow-wrap:anywhere}
+#feedback:empty{padding:0}
+.ok{background:#e3f6e8;color:#145a2a}.bad{background:#fde8e8;color:#8a1c1c}.note{background:#fff4d6;color:#5c4400}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<main>
+<h1>Study Flashcards</h1>
+<div class="meta"><span id="progress">Card 1 of 3</span><span id="score">Score: 0 / 3</span></div>
+<form id="form" novalidate>
+<p id="question"></p>
+<label for="answer">Your answer</label>
+<input id="answer" type="text" autocomplete="off" spellcheck="false">
+<div class="row">
+<button id="check" type="submit">Check answer</button>
+<button id="next" type="button" hidden>Next</button>
+<button id="restart" type="button" class="alt">Restart</button>
+</div>
+</form>
+<div id="feedback" tabindex="-1" role="status" aria-live="polite"></div>
+</main>
+<script>
+"use strict";
+const cards = [
+  { q: "How many cents are in one US dollar?", a: "100", e: "One US dollar is divided into 100 cents." },
+  { q: "Which month comes after April?", a: "May", e: "The calendar goes April, then May, then June." },
+  { q: "What is 7 times 8?", a: "56", e: "Seven groups of eight make 56." }
+];
+const $ = id => document.getElementById(id);
+let i = 0, score = 0, checked = false;
+
+function setScore() { $("score").textContent = `Score: ${score} / ${cards.length}`; }
+
+function show() {
+  const c = cards[i];
+  checked = false;
+  $("question").textContent = c.q;
+  $("progress").textContent = `Card ${i + 1} of ${cards.length}`;
+  setScore();
+  $("answer").value = "";
+  $("answer").disabled = false;
+  $("check").disabled = false;
+  $("next").hidden = true;
+  $("feedback").textContent = "";
+  $("feedback").className = "";
+  $("answer").focus();
+}
+
+$("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  if (checked) return;
+  const fb = $("feedback");
+  const v = $("answer").value.trim();
+  if (!v) {
+    fb.textContent = "Please type an answer first.";
+    fb.className = "note";
+    $("answer").focus();
+    return;
+  }
+  checked = true;
+  const c = cards[i];
+  const ok = v.toLowerCase() === c.a.toLowerCase();
+  if (ok) score++;
+  setScore();
+  fb.textContent = `${ok ? "Correct!" : "Not quite."} Correct answer: ${c.a}. ${c.e}`;
+  fb.className = ok ? "ok" : "bad";
+  $("answer").disabled = true;
+  $("check").disabled = true;
+  if (i < cards.length - 1) {
+    $("next").hidden = false;
+    $("next").focus();
+  } else {
+    fb.textContent += ` Finished! Final score: ${score} / ${cards.length}.`;
+    fb.focus();
+  }
+});
+
+$("next").addEventListener("click", () => {
+  if (!checked || i >= cards.length - 1) return;
+  i++;
+  show();
+});
+
+$("restart").addEventListener("click", () => { i = 0; score = 0; show(); });
+
+show();
+</script>
+</body>
+</html>

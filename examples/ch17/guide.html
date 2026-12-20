@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notice Guide (Simulation)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #1a1a1a;
+    background: #ffffff;
+    overflow-wrap: anywhere;
+  }
+  main { max-width: 40rem; margin: 0 auto; padding: 0.75rem; }
+  h1 { color: #14284b; font-size: 1.4rem; margin: 0.5rem 0; }
+  h2 {
+    color: #14284b; font-size: 1.1rem; margin: 1rem 0 0.5rem;
+    border-bottom: 2px solid #1f5fbf; padding-bottom: 0.2rem;
+  }
+  .badge {
+    display: inline-block; margin: 0;
+    padding: 0.2rem 0.5rem; border: 2px solid #8a4b00; border-radius: 0.3rem;
+    background: #fff4e0; color: #5c3200; font-weight: bold; font-size: 0.9rem;
+  }
+  .notice { list-style: none; margin: 0; padding: 0; }
+  .notice li {
+    display: flex; gap: 0.5rem; align-items: flex-start;
+    padding: 0.5rem; border: 1px solid #c5d3ea; margin-bottom: 0.4rem;
+  }
+  .notice li:nth-child(odd) { background: #f1f5fb; }
+  .visually-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .tag {
+    flex: 0 0 auto; font-weight: bold; color: #ffffff; background: #14284b;
+    border-radius: 0.25rem; padding: 0 0.45rem;
+  }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  button {
+    flex: 1 1 5.5rem; min-height: 44px; min-width: 0;
+    font: inherit; font-weight: bold;
+    color: #ffffff; background: #1f5fbf;
+    border: 2px solid #14284b; border-radius: 0.3rem; cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: #14284b; }
+  button:focus-visible { outline: 3px solid #8a4b00; outline-offset: 2px; }
+  #result { border: 1px solid #c5d3ea; padding: 0.5rem; margin-top: 0.75rem; }
+  #result p { margin: 0.25rem 0; }
+  blockquote {
+    margin: 0.25rem 0 0; padding: 0.4rem 0.6rem;
+    border-left: 4px solid #1f5fbf; background: #f1f5fb;
+  }
+  footer { font-size: 0.85rem; color: #444444; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="badge" id="sim-label">Simulation: fictional notice, not real guidance</p>
+  <h1>Notice Guide</h1>
+
+  <section aria-labelledby="notice-title">
+    <h2 id="notice-title">Public notice (fictional)</h2>
+    <ul class="notice">
+      <li><span class="tag" aria-hidden="true">A</span><span><span class="visually-label">A: </span><span id="passage-A">Return room keys to the desk by 17:00 on Fridays.</span></span></li>
+      <li><span class="tag" aria-hidden="true">B</span><span><span class="visually-label">B: </span><span id="passage-B">Return books to the blue box by 18:00 on Fridays.</span></span></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="ask-title">
+    <h2 id="ask-title">Ask a question</h2>
+    <div class="buttons" role="group" aria-label="Questions about the notice">
+      <button type="button" id="btn-keys" data-q="keys" aria-pressed="false">Keys</button>
+      <button type="button" id="btn-books" data-q="books" aria-pressed="false">Books</button>
+      <button type="button" id="btn-projector" data-q="projector" aria-pressed="false">Projector</button>
+    </div>
+
+    <div id="result" aria-live="polite" data-state="idle">
+      <p><strong>Answer:</strong> <span id="answer">Choose a question.</span></p>
+      <p><strong>Evidence label:</strong> <span id="label">None yet</span></p>
+      <p><strong>Exact passage:</strong></p>
+      <blockquote id="passage">No question selected.</blockquote>
+    </div>
+  </section>
+
+  <footer>Simulation only. Works offline. No network, no storage. If a result looks wrong, reload the page to reset.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  function passageText(id) {
+    var el = document.getElementById(id);
+    return el ? el.textContent : "";
+  }
+  var CASES = {
+    keys: {
+      answer: "Return room keys to the desk by 17:00 on Fridays.",
+      label: "A",
+      passage: function () { return passageText("passage-A"); }
+    },
+    books: {
+      answer: "Return books to the blue box by 18:00 on Fridays.",
+      label: "B",
+      passage: function () { return passageText("passage-B"); }
+    },
+    projector: {
+      answer: "Unknown. The notice says nothing about a projector.",
+      label: "None",
+      passage: function () { return "No evidence in the notice."; }
+    }
+  };
+  var answerEl = document.getElementById("answer");
+  var labelEl = document.getElementById("label");
+  var passageEl = document.getElementById("passage");
+  var resultEl = document.getElementById("result");
+  var buttons = document.querySelectorAll("button[data-q]");
+
+  function show(key) {
+    var c = CASES[key];
+    if (!c) { return; }
+    // Replace all evidence fields together so no stale passage remains.
+    answerEl.textContent = "";
+    labelEl.textContent = "";
+    passageEl.textContent = "";
+    answerEl.textContent = c.answer;
+    labelEl.textContent = c.label;
+    passageEl.textContent = c.passage();
+    resultEl.setAttribute("data-state", key);
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-q") === key ? "true" : "false");
+    }
+  }
+
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener("click", function (ev) {
+      show(ev.currentTarget.getAttribute("data-q"));
+    });
+  }
+})();
+</script>
+</body>
+</html>

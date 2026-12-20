@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Sample Invoice (Fictional Demo)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#fff}
+main{max-width:40rem;margin:0 auto;padding:1rem}
+h1{font-size:1.5rem;margin:0 0 .5rem}
+.note{background:#fff4ce;border:1px solid #8a6d00;border-radius:4px;padding:.5rem .75rem;margin:0 0 1rem}
+.hint{font-size:.875rem;color:#3d3d3d;margin:0 0 .75rem}
+fieldset{border:1px solid #767676;border-radius:6px;margin:0 0 1rem;padding:.75rem;min-width:0}
+legend{font-weight:700;padding:0 .25rem}
+.grid{display:flex;flex-wrap:wrap;gap:.75rem}
+.f{position:relative;display:flex;flex-direction:column;flex:1 1 7rem;min-width:0}
+label{font-weight:600}
+input{font:inherit;width:100%;min-width:0;padding:.4rem .5rem;border:2px solid #555;border-radius:4px;background:#fff;color:#1a1a1a}
+input[aria-invalid="true"]{border-color:#b00020;background:#fff5f5}
+:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+.line{margin:.75rem 0 0}
+.err{color:#b00020;margin:.25rem 0 0}
+.err:empty{display:none}
+output{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-weight:700}
+.total{font-size:1.25rem;margin:0 0 1rem;overflow-wrap:anywhere}
+button{font:inherit;padding:.5rem 1rem;border:2px solid #0b57d0;border-radius:4px;background:#fff;color:#0b57d0;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Sample Invoice</h1>
+<p class="note"><strong>SAMPLE ONLY USD.</strong> Fictional demo, not a real bill. Nothing is saved or sent; edits reset on reload.</p>
+<p id="hint" class="hint">Quantity: whole number 1 to 999. Unit price: 0.01 to 9999.99, digits with at most 2 decimals (for example 12.50).</p>
+<form id="inv" autocomplete="off" novalidate>
+<fieldset>
+<legend>Posters</legend>
+<div class="grid">
+<div class="f"><label for="q1"><span class="sr">Posters </span>Quantity</label><input id="q1" name="q1" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="3" data-default="3" aria-describedby="hint e1"></div>
+<div class="f"><label for="p1"><span class="sr">Posters </span>Unit price (USD)</label><input id="p1" name="p1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="12.50" data-default="12.50" aria-describedby="hint e1"></div>
+</div>
+<p class="line">Line total: <output id="t1">$37.50</output></p>
+<p id="e1" class="err" aria-live="polite"></p>
+</fieldset>
+<fieldset>
+<legend>Cards</legend>
+<div class="grid">
+<div class="f"><label for="q2"><span class="sr">Cards </span>Quantity</label><input id="q2" name="q2" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="2" data-default="2" aria-describedby="hint e2"></div>
+<div class="f"><label for="p2"><span class="sr">Cards </span>Unit price (USD)</label><input id="p2" name="p2" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="4.25" data-default="4.25" aria-describedby="hint e2"></div>
+</div>
+<p class="line">Line total: <output id="t2">$8.50</output></p>
+<p id="e2" class="err" aria-live="polite"></p>
+</fieldset>
+<p class="total">Total (USD): <output id="total" aria-live="polite">$46.00</output></p>
+<button type="button" id="reset">Reset sample values</button>
+</form>
+</main>
+<script>
+(function () {
+  "use strict";
+  var rows = [{q: "q1", p: "p1", t: "t1", e: "e1"}, {q: "q2", p: "p2", t: "t2", e: "e2"}];
+  var QTY = /^[1-9]\d{0,2}$/;
+  var PRICE = /^(0|[1-9]\d{0,3})(?:\.(\d{1,2}))?$/;
+  var NA = "Unavailable";
+  function $(id) { return document.getElementById(id); }
+  function parseQty(s) { return QTY.test(s) ? Number(s) : null; }
+  function parseCents(s) {
+    var m = PRICE.exec(s);
+    if (!m) return null;
+    var c = Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0"));
+    return c > 0 ? c : null;
+  }
+  function fmt(c) {
+    var d = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return "$" + d + "." + String(c % 100).padStart(2, "0");
+  }
+  function render() {
+    var sum = 0, ok = true;
+    rows.forEach(function (r) {
+      var qi = $(r.q), pi = $(r.p);
+      var q = parseQty(qi.value), c = parseCents(pi.value), msgs = [];
+      qi.setAttribute("aria-invalid", String(q === null));
+      pi.setAttribute("aria-invalid", String(c === null));
+      if (q === null) msgs.push("Quantity must be a whole number from 1 to 999.");
+      if (c === null) msgs.push("Unit price must be 0.01 to 9999.99 with at most 2 decimals.");
+      $(r.e).textContent = msgs.join(" ");
+      if (msgs.length) { $(r.t).textContent = NA; ok = false; }
+      else { var line = q * c; $(r.t).textContent = fmt(line); sum += line; }
+    });
+    $("total").textContent = ok ? fmt(sum) : NA;
+  }
+  function resetAll() {
+    rows.forEach(function (r) {
+      [$(r.q), $(r.p)].forEach(function (el) { el.value = el.getAttribute("data-default"); });
+    });
+    render();
+  }
+  $("inv").addEventListener("input", render);
+  $("inv").addEventListener("submit", function (ev) { ev.preventDefault(); });
+  $("reset").addEventListener("click", resetAll);
+  window.addEventListener("pageshow", resetAll);
+  resetAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Trial Demo (Simulation)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Liberation Sans", Arial, sans-serif;
+    line-height: 1.5;
+    color: #1a1a1a;
+    background: #ffffff;
+  }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4rem; color: #1f3864; margin: 0 0 8px; }
+  .badge {
+    display: inline-block;
+    background: #fff3cd;
+    color: #5c4400;
+    border: 1px solid #8a6d00;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-weight: bold;
+  }
+  label { display: block; font-weight: bold; margin-top: 16px; }
+  select, button {
+    font: inherit;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    border-radius: 6px;
+  }
+  select { padding: 8px; border: 1px solid #555555; background: #ffffff; color: #1a1a1a; }
+  button { background: #1f3864; color: #ffffff; border: 2px solid #1f3864; cursor: pointer; }
+  button.secondary { background: #ffffff; color: #1f3864; }
+  select:focus-visible, button:focus-visible { outline: 3px solid #2e75b6; outline-offset: 2px; }
+  .panel {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid #2e75b6;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+  .blocked { border-color: #a4262c; color: #a4262c; }
+  #uses { font-weight: bold; margin: 16px 0 0; }
+  footer { margin-top: 24px; font-size: 0.9rem; color: #444444; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Free Trial Demo <span class="badge">Simulation</span></h1>
+  <p>This page is a simulation. It uses canned text, sends nothing over the network and saves nothing.</p>
+
+  <label for="account">Account</label>
+  <select id="account">
+    <option value="jo">Jo</option>
+    <option value="sam">Sam</option>
+  </select>
+
+  <p id="uses" role="status" aria-live="polite"></p>
+
+  <button type="button" id="summarize">Make summary</button>
+  <button type="button" id="plan" class="secondary">Preview plan</button>
+
+  <div id="output" class="panel" aria-live="polite" hidden></div>
+  <div id="quote" class="panel" aria-live="polite" hidden></div>
+
+  <footer>
+    Simulation only: no real account, no billing, no storage. Each account gets 2 free uses.
+    To recover or start over, reload the page. Reloading resets all counts.
+  </footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  var FREE_USES = 2;
+  var uses = { jo: FREE_USES, sam: FREE_USES };
+  var names = { jo: 'Jo', sam: 'Sam' };
+  var summaries = {
+    jo: 'Simulated summary for Jo: The sample article explains three simple steps to plan a small garden.',
+    sam: 'Simulated summary for Sam: The sample memo lists two meeting dates and one open question.'
+  };
+
+  var account = document.getElementById('account');
+  var usesEl = document.getElementById('uses');
+  var output = document.getElementById('output');
+  var quote = document.getElementById('quote');
+
+  function current() { return account.value; }
+
+  function renderUses() {
+    var a = current();
+    usesEl.textContent = 'Uses left for ' + names[a] + ': ' + uses[a] + ' of ' + FREE_USES + '.';
+  }
+
+  account.addEventListener('change', function () {
+    output.hidden = true;
+    output.textContent = '';
+    quote.hidden = true;
+    quote.textContent = '';
+    renderUses();
+  });
+
+  document.getElementById('summarize').addEventListener('click', function () {
+    var a = current();
+    output.hidden = false;
+    if (uses[a] <= 0) {
+      output.className = 'panel blocked';
+      output.textContent = 'Blocked: ' + names[a] + ' has used both free summaries. ' +
+        'This simulation does not sell or unlock more uses. Reload the page to reset.';
+    } else {
+      uses[a] -= 1;
+      output.className = 'panel';
+      output.textContent = summaries[a];
+    }
+    renderUses();
+  });
+
+  document.getElementById('plan').addEventListener('click', function () {
+    var a = current();
+    quote.hidden = false;
+    quote.textContent = 'Simulated quote for ' + names[a] + ': Plan at $5/month. ' +
+      'No payment is taken, no billing happens and no uses are unlocked.';
+    renderUses();
+  });
+
+  renderUses();
+}());
+</script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Bill Splitter</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1d1f; --muted: #55555a;
+    --accent: #1f5f4a; --accent-ink: #ffffff; --err: #a3191f; --line: #d8d4cc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --card: #1f1f1f; --ink: #f2f2f2; --muted: #b8b8b8;
+      --accent: #7fd1ae; --accent-ink: #0b2a1e; --err: #ff9a9a; --line: #3a3a3a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: start center;
+    padding: clamp(1rem, 4vw, 3rem) 1rem; background: var(--bg); color: var(--ink);
+    font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    width: 100%; max-width: 28rem; background: var(--card);
+    border: 1px solid var(--line); border-radius: 1.25rem;
+    padding: clamp(1.25rem, 5vw, 2rem);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .06);
+  }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; letter-spacing: -.01em; }
+  .lede { margin: 0 0 1.5rem; color: var(--muted); }
+  .field { margin-bottom: 1.1rem; }
+  label { display: block; font-weight: 600; margin-bottom: .35rem; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .9rem; }
+  input {
+    width: 100%; min-height: 3rem; padding: .6rem .85rem; font: inherit;
+    font-size: 1.15rem; color: inherit; background: transparent;
+    border: 2px solid var(--accent); border-radius: .75rem;
+  }
+  input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+  input[aria-invalid="true"] { border-color: var(--err); }
+  .error { margin: .35rem 0 0; color: var(--err); font-size: .95rem; font-weight: 600; }
+  .error:empty { display: none; }
+  button {
+    width: 100%; min-height: 3rem; margin-top: .4rem; font: inherit; font-weight: 700;
+    font-size: 1.1rem; color: var(--accent-ink); background: var(--accent);
+    border: 0; border-radius: .75rem; cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  #summary { margin: 1.5rem 0 .5rem; color: var(--muted); }
+  ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  li {
+    display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0;
+    border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums;
+  }
+  .amt { font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bill Splitter</h1>
+  <p class="lede">Split a bill fairly, down to the cent.</p>
+
+  <form id="form" novalidate>
+    <div class="field">
+      <label for="bill">Bill (USD) <span id="bill-hint" class="hint">— e.g. 42.50</span></label>
+      <input id="bill" name="bill" type="text" inputmode="decimal" autocomplete="off"
+             spellcheck="false" aria-describedby="bill-hint bill-error">
+      <p id="bill-error" class="error" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="people">People <span id="people-hint" class="hint">— 1 to 100</span></label>
+      <input id="people" name="people" type="text" inputmode="numeric" autocomplete="off"
+             spellcheck="false" aria-describedby="people-hint people-error">
+      <p id="people-error" class="error" role="alert"></p>
+    </div>
+    <button id="split" type="submit">Split</button>
+  </form>
+
+  <p id="summary" role="status" aria-live="polite"></p>
+  <ol id="results" aria-label="Amount each person pays" hidden></ol>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const MAX_CENTS = 99999999;
+  const form = document.getElementById('form');
+  const bill = document.getElementById('bill');
+  const people = document.getElementById('people');
+  const summary = document.getElementById('summary');
+  const results = document.getElementById('results');
+
+  function money(cents) {
+    const dollars = String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return '$' + dollars + '.' + String(cents % 100).padStart(2, '0');
+  }
+
+  function parseBill(raw) {
+    const s = raw.trim().replace(/^\$\s*/, '');
+    if (!s) return { error: 'Please enter the bill amount.' };
+    if (s.startsWith('-')) return { error: "The bill can't be negative." };
+    const m = /^(\d*)(?:\.(\d*))?$/.exec(s);
+    if (!m || !/\d/.test(s)) return { error: 'Enter the bill as a number, like 42.50.' };
+    const frac = m[2] || '';
+    if (frac.length > 2) return { error: 'Use at most 2 decimal places for cents.' };
+    const whole = m[1].replace(/^0+(?=\d)/, '') || '0';
+    if (whole.length > 6) return { error: 'The bill can be at most $999,999.99.' };
+    const cents = Number(whole) * 100 + Number((frac + '00').slice(0, 2));
+    if (cents === 0) return { error: 'The bill must be more than $0.00.' };
+    if (cents > MAX_CENTS) return { error: 'The bill can be at most $999,999.99.' };
+    return { cents };
+  }
+
+  function parsePeople(raw) {
+    const s = raw.trim();
+    if (!s) return { error: 'Please enter how many people.' };
+    if (s.startsWith('-')) return { error: "People can't be negative." };
+    if (/^\d*\.\d*$/.test(s) && /\d/.test(s)) return { error: 'People must be a whole number.' };
+    if (!/^\d+$/.test(s)) return { error: 'Enter people as a whole number, like 4.' };
+    const n = Number(s);
+    if (n < 1 || n > 100) return { error: 'People must be between 1 and 100.' };
+    return { n };
+  }
+
+  function setError(input, msg) {
+    document.getElementById(input.id + '-error').textContent = msg;
+    if (msg) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  function clearOutput() {
+    summary.textContent = '';
+    results.replaceChildren();
+    results.hidden = true;
+  }
+
+  for (const input of [bill, people]) {
+    input.addEventListener('input', () => { clearOutput(); setError(input, ''); });
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearOutput();
+    const b = parseBill(bill.value);
+    const p = parsePeople(people.value);
+    setError(bill, b.error || '');
+    setError(people, p.error || '');
+    if (b.error || p.error) { (b.error ? bill : people).focus(); return; }
+
+    const base = Math.floor(b.cents / p.n);
+    const extra = b.cents % p.n;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < p.n; i++) {
+      const li = document.createElement('li');
+      const who = document.createElement('span');
+      const amt = document.createElement('span');
+      who.className = 'who';
+      amt.className = 'amt';
+      who.textContent = 'Person ' + (i + 1);
+      amt.textContent = money(base + (i < extra ? 1 : 0));
+      li.append(who, amt);
+      frag.append(li);
+    }
+    results.append(frag);
+    results.hidden = false;
+
+    let text = money(b.cents) + ' split ' + p.n + (p.n === 1 ? ' way.' : ' ways.');
+    if (extra === 1) text += ' 1 extra cent goes to the first person.';
+    else if (extra > 1) text += ' ' + extra + ' extra cents go to the first ' + extra + ' people.';
+    summary.textContent = text;
+  });
+})();
+</script>
+</body>
+</html>

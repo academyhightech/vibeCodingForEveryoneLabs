@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Habit: Read 10 minutes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f6fb;color:#1b1f2a}
+main{max-width:32rem;margin:auto;padding:1rem}
+h1{font-size:1.5rem;margin:.5rem 0 1rem}
+.card{background:#fff;border-radius:12px;padding:1rem;box-shadow:0 1px 4px #0002;margin-bottom:1rem}
+label{display:block;font-weight:600;margin-top:.5rem}
+input,button{font:inherit;min-height:44px}
+input{width:100%;padding:.4rem;border:1px solid #778;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+button{padding:.4rem 1rem;border-radius:8px;border:1px solid #2b4fd8;background:#2b4fd8;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#2b4fd8}
+:focus-visible{outline:3px solid #c76d00;outline-offset:2px}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:.75rem}
+#grid button{padding:0;background:#eef1fb;color:#1b1f2a;border-color:#c5cbe0}
+#grid button.done{background:#1f7a45;color:#fff;border-color:#1f7a45}
+#grid button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #1b1f2a}
+.wd{text-align:center;font-size:.8rem;color:#4a5060}
+.warn{background:#fff3cd;border:1px solid #a87f00;padding:.75rem;border-radius:8px;margin-bottom:1rem}
+dl{display:flex;gap:2rem;margin:0}dt{color:#4a5060}dd{margin:0;font-size:1.6rem;font-weight:700}
+#msg{min-height:1.5em;margin:.75rem 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Read 10 minutes</h1>
+<p id="warn" class="warn" role="alert" hidden>Storage is unavailable. Check-ins will be lost when you close this page.</p>
+<section class="card" aria-labelledby="calh">
+<h2 id="calh" style="margin:0;font-size:1.1rem">Calendar</h2>
+<label for="month">Month</label>
+<input type="month" id="month">
+<div id="grid" role="group" aria-label="Days of month"></div>
+</section>
+<section class="card">
+<label for="date">Date</label>
+<input type="date" id="date">
+<div class="row">
+<button type="button" id="checkin">Check in</button>
+<button type="button" id="undo" class="alt">Undo check-in</button>
+</div>
+<p id="msg" role="status" aria-live="polite"></p>
+</section>
+<section class="card" aria-label="Statistics">
+<dl><div><dt>This month</dt><dd id="monthCount">0</dd></div><div><dt>Total days</dt><dd id="total">0</dd></div></dl>
+</section>
+</main>
+<script>
+const KEY='habit-read10-v1',$=id=>document.getElementById(id);
+let store=null,ok=true,days=new Set();
+try{store=window.localStorage;store.getItem(KEY)}catch(e){ok=false}
+if(ok){try{days=new Set(JSON.parse(store.getItem(KEY)||'[]'))}catch(e){days=new Set();ok=false}}
+if(!ok)$('warn').hidden=false;
+const pad=n=>String(n).padStart(2,'0'),iso=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+const nice=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})};
+const now=new Date();
+$('date').value=iso(now.getFullYear(),now.getMonth()+1,now.getDate());
+$('month').value=$('date').value.slice(0,7);
+function save(){if(!ok)return;try{store.setItem(KEY,JSON.stringify([...days].sort()))}catch(e){ok=false;$('warn').hidden=false}}
+const say=t=>{$('msg').textContent=t};
+function render(){
+  const g=$('grid'),mv=$('month').value;g.replaceChildren();
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(w=>{const s=document.createElement('div');s.className='wd';s.setAttribute('aria-hidden','true');s.textContent=w;g.append(s)});
+  if(/^\d{4}-\d{2}$/.test(mv)){
+    const[y,m]=mv.split('-').map(Number),first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
+    for(let i=0;i<first;i++)g.append(document.createElement('div'));
+    for(let d=1;d<=n;d++){
+      const k=iso(y,m,d),b=document.createElement('button'),done=days.has(k);
+      b.type='button';b.textContent=d;b.dataset.date=k;if(done){b.className='done';b.textContent+=' \u2713';}
+      b.setAttribute('aria-pressed',String(k===$('date').value));
+      b.setAttribute('aria-label',nice(k)+(done?', checked in':''));
+      b.addEventListener('click',()=>{$('date').value=k;render();say('Selected '+nice(k)+'.');g.querySelector(`[data-date="${k}"]`).focus()});
+      g.append(b);
+    }
+  }
+  $('monthCount').textContent=[...days].filter(k=>k.startsWith(mv+'-')).length;
+  $('total').textContent=days.size;
+}
+function sync(){const d=$('date').value;if(d)$('month').value=d.slice(0,7);render()}
+$('month').addEventListener('input',render);
+$('date').addEventListener('input',sync);
+$('checkin').addEventListener('click',()=>{
+  const d=$('date').value;if(!d)return say('Choose a date first.');
+  if(days.has(d))say('Already checked in for '+nice(d)+'. No change made.');
+  else{days.add(d);save();say('Checked in for '+nice(d)+'.')}
+  sync();
+});
+$('undo').addEventListener('click',()=>{
+  const d=$('date').value;if(!d)return say('Choose a date first.');
+  if(days.delete(d)){save();say('Check-in removed for '+nice(d)+'.')}
+  else say('No check-in to undo for '+nice(d)+'.');
+  sync();
+});
+render();
+</script>
+</body>
+</html>

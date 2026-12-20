@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Demo Sales by Month</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:16px;max-width:40rem;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#1a1a1a;background:#fff}
+h1{font-size:1.4rem;margin:0 0 .25rem}
+h2{font-size:1.15rem;margin:1.25rem 0 .5rem}
+.note{margin:0 0 1rem;color:#444}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:600;padding-bottom:.25rem}
+th,td{border:1px solid #767676;padding:.4rem .5rem;text-align:left}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+label{display:block;font-weight:600;margin-top:1rem}
+select{font:inherit;min-height:44px;padding:.4rem;width:100%;max-width:16rem;border:1px solid #555;border-radius:4px;background:#fff;color:#1a1a1a}
+select:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:5rem minmax(0,1fr) 3.5rem;gap:.5rem;align-items:center;margin:.4rem 0}
+.track{height:1.25rem;background:#e5e7eb;border-radius:4px;overflow:hidden}
+.bar{height:100%;background:#1d4ed8}
+.total .name,.total .val{font-weight:700}
+.total .bar{background:#065f46}
+.val{text-align:right;font-variant-numeric:tabular-nums}
+.empty{margin:0;padding:.75rem;border:1px dashed #767676;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Demo Sales by Month</h1>
+<p class="note">Fictional demo data. Nothing is saved; reloading resets the view.</p>
+<table>
+<caption>Sales by month and product (USD)</caption>
+<thead><tr><th scope="col">Month</th><th scope="col">Product</th><th scope="col" class="num">Sales</th></tr></thead>
+<tbody>
+<tr><td>May</td><td>Posters</td><td class="num">$30</td></tr>
+<tr><td>May</td><td>Cards</td><td class="num">$10</td></tr>
+<tr><td>June</td><td>Posters</td><td class="num">$15</td></tr>
+<tr><td>June</td><td>Cards</td><td class="num">$25</td></tr>
+</tbody>
+</table>
+<label for="month">Month</label>
+<select id="month" autocomplete="off">
+<option value="All" selected>All</option>
+<option value="May">May</option>
+<option value="June">June</option>
+<option value="July">July</option>
+</select>
+<section aria-labelledby="chart-title">
+<h2 id="chart-title">Sales by product</h2>
+<p id="status" class="sr" role="status" aria-live="polite"></p>
+<div id="chart"></div>
+</section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var DATA = Array.from(document.querySelectorAll("tbody tr"), function (row) {
+    var cells = row.cells;
+    return { month: cells[0].textContent.trim(), product: cells[1].textContent.trim(),
+      usd: Number(cells[2].textContent.trim().replace(/^\$/, "")) };
+  });
+  var sel = document.getElementById("month");
+  var chart = document.getElementById("chart");
+  var status = document.getElementById("status");
+  function fmt(n) { return "$" + n.toLocaleString("en-US"); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function render() {
+    var m = sel.value;
+    var rows = DATA.filter(function (d) { return m === "All" || d.month === m; });
+    chart.textContent = "";
+    if (!rows.length) {
+      chart.appendChild(el("p", "empty", "No sales recorded for " + m + "."));
+      status.textContent = "No sales recorded for " + m + ".";
+      return;
+    }
+    var order = [], by = {}, total = 0;
+    rows.forEach(function (d) {
+      if (!(d.product in by)) { by[d.product] = 0; order.push(d.product); }
+      by[d.product] += d.usd;
+      total += d.usd;
+    });
+    var items = order.map(function (p) { return [p, by[p]]; });
+    items.push(["Total", total]);
+    var ul = el("ul");
+    items.forEach(function (it) {
+      var li = el("li", it[0] === "Total" ? "row total" : "row");
+      li.dataset.name = it[0];
+      var track = el("div", "track");
+      track.setAttribute("aria-hidden", "true");
+      var bar = el("div", "bar");
+      bar.style.width = (total ? (it[1] / total) * 100 : 0) + "%";
+      track.appendChild(bar);
+      li.appendChild(el("span", "name", it[0]));
+      li.appendChild(track);
+      li.appendChild(el("span", "val", fmt(it[1])));
+      ul.appendChild(li);
+    });
+    chart.appendChild(ul);
+    status.textContent = (m === "All" ? "All months" : m) + ": " +
+      items.slice(0, -1).map(function (it) { return it[0] + " " + fmt(it[1]); }).join(", ") +
+      ", total " + fmt(total) + ".";
+  }
+  sel.value = "All";
+  sel.addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>

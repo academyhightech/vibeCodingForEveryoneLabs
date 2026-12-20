@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Tasks</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f6fb;color:#1a1d29}
+main{max-width:44rem;margin:0 auto;padding:1rem}
+h1{margin:.5rem 0 1rem}h2{margin:0 0 .5rem;font-size:1.15rem}
+form,section{background:#fff;border-radius:12px;padding:1rem;box-shadow:0 1px 3px #0002;margin-bottom:1rem}
+form{display:grid;gap:.75rem}
+@media(min-width:620px){form{grid-template-columns:2fr 1.2fr 1fr auto;align-items:end}}
+label{display:grid;gap:.25rem;font-weight:600;font-size:.9rem}
+input,select,button{font:inherit;padding:.5rem .6rem;border:1px solid #6b7190;border-radius:8px;min-width:0;width:100%;background:#fff;color:inherit}
+button{background:#2747c9;color:#fff;border-color:#2747c9;cursor:pointer;font-weight:600}
+button:hover{background:#1c379f}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:.75rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-top:1px solid #e3e6ef}
+li:first-child{border-top:0}
+li>div{min-width:0}
+li button{width:auto;flex:none}
+.t{overflow-wrap:anywhere;font-weight:600}
+.m,.empty{font-size:.875rem;color:#4a5068}
+#done .t{text-decoration:line-through;color:#4a5068}
+.warn{background:#fff4d6;border:1px solid #a87300;color:#4a3300;padding:.75rem;border-radius:8px;margin:0 0 1rem}
+.err{color:#b00020;font-size:.9rem;grid-column:1/-1;margin:0}
+.err:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Tasks</h1>
+<p id="warn" class="warn" role="alert" hidden>Storage is unavailable. Your tasks will be lost when this page closes.</p>
+<form id="f" novalidate>
+<label>Task<input id="title" required maxlength="200" autocomplete="off"></label>
+<label>Due date (optional)<input id="due" type="date"></label>
+<label>Priority<select id="pri"><option value="0">High</option><option value="1" selected>Normal</option><option value="2">Low</option></select></label>
+<button type="submit">Add task</button>
+<p id="err" class="err" aria-live="polite"></p>
+</form>
+<section aria-labelledby="ho"><h2 id="ho">Open (<span id="oc">0</span>)</h2><ul id="open"></ul></section>
+<section aria-labelledby="hd"><h2 id="hd">Completed (<span id="dc">0</span>)</h2><ul id="done"></ul></section>
+</main>
+<script>
+const K='tasks.v1',P=['High','Normal','Low'],$=id=>document.getElementById(id),W=$('warn');
+let store=null,tasks=[],next=1;
+try{store=window.localStorage;store.getItem(K)}catch(e){store=null}
+if(!store)W.hidden=false;
+try{const d=store&&JSON.parse(store.getItem(K)||'null');if(d&&Array.isArray(d.tasks)){tasks=d.tasks;next=d.next||1}}catch(e){store=null;W.hidden=false}
+function save(){if(!store)return;try{store.setItem(K,JSON.stringify({tasks,next}))}catch(e){W.hidden=false}}
+const cmp=(a,b)=>(a.due?0:1)-(b.due?0:1)||(a.due<b.due?-1:a.due>b.due?1:0)||a.pri-b.pri||a.id-b.id;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function row(t){
+  const li=el('li');li.dataset.id=t.id;
+  const d=el('div');d.append(el('div','t',t.title),el('div','m',P[t.pri]+' priority · '+(t.due?'Due '+t.due:'No due date')));
+  const b=el('button',null,t.done?'Restore':'Complete');b.type='button';b.setAttribute('aria-label',b.textContent+' '+t.title);
+  b.addEventListener('click',()=>{t.done=!t.done;save();render();const n=document.querySelector('li[data-id="'+t.id+'"] button');if(n)n.focus()});
+  li.append(d,b);return li}
+function fill(ul,list,msg){ul.replaceChildren(...(list.length?list.map(row):[el('li','empty',msg)]))}
+function render(){
+  const s=[...tasks].sort(cmp),o=s.filter(t=>!t.done),d=s.filter(t=>t.done);
+  fill($('open'),o,'No open tasks.');fill($('done'),d,'No completed tasks.');
+  $('oc').textContent=o.length;$('dc').textContent=d.length}
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();const title=$('title').value.trim(),due=$('due').value;
+  if(!title){$('err').textContent='Enter a task title.';$('title').setAttribute('aria-invalid','true');$('title').focus();return}
+  if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){$('err').textContent='Enter a valid date.';$('due').focus();return}
+  $('err').textContent='';$('title').removeAttribute('aria-invalid');
+  tasks.push({id:next++,title,due,pri:+$('pri').value,done:false});save();render();
+  $('title').value='';$('due').value='';$('title').focus()});
+render();
+</script>
+</body>
+</html>

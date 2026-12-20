@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Weekly Meals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f6f8;color:#1b1f24}
+main{max-width:860px;margin:auto;padding:1rem}
+h1{margin:.5rem 0}
+.notice{background:#fff4d6;border-left:4px solid #b7791f;padding:.6rem .8rem;border-radius:6px}
+section{background:#fff;border-radius:10px;padding:1rem;margin:1rem 0;box-shadow:0 1px 3px #0002}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;align-items:end}
+label{display:flex;flex-direction:column;font-weight:600;font-size:.9rem;min-width:0}
+input,select,button{font:inherit;padding:.5rem;border:1px solid #8a94a0;border-radius:6px;min-width:0;width:100%}
+button{background:#1d5fbf;color:#fff;border:0;cursor:pointer;font-weight:600}
+button:hover{background:#174c99}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.5rem 0;border-bottom:1px solid #e3e7ec;overflow-wrap:anywhere}
+li button{width:auto;background:#b42318}
+li button:hover{background:#8f1c13}
+.err{color:#b42318;min-height:1.5em;margin:.5rem 0 0}
+.muted{color:#5b6570}
+</style>
+</head>
+<body>
+<main>
+<h1>Weekly Meals</h1>
+<p id="notice" class="notice" role="note">Data is kept in memory only and will reset when you reload the page.</p>
+<section aria-labelledby="h-add">
+<h2 id="h-add">Add ingredient</h2>
+<form id="form" novalidate>
+<label>Day<select id="day"></select></label>
+<label>Meal<input id="meal" required autocomplete="off"></label>
+<label>Ingredient<input id="ing" required autocomplete="off"></label>
+<label>Quantity (decimal point or comma, no thousands separator)<input id="qty" inputmode="decimal" required aria-describedby="err"></label>
+<label>Unit<select id="unit"></select></label>
+<button id="add" type="submit">Add ingredient</button>
+</form>
+<p id="err" class="err" role="alert"></p>
+</section>
+<section aria-labelledby="h-week">
+<h2 id="h-week">Week</h2>
+<p id="wempty" class="muted">No entries yet.</p>
+<ul id="week"></ul>
+</section>
+<section aria-labelledby="h-shop">
+<h2 id="h-shop">Shopping list</h2>
+<p id="sempty" class="muted">Nothing to buy yet.</p>
+<ul id="shop" aria-live="polite"></ul>
+</section>
+</main>
+<script>
+"use strict";
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const UNITS=["g","kg","mL","cup","piece"];
+const $=id=>document.getElementById(id);
+const opt=(sel,vals)=>vals.forEach(v=>{const o=document.createElement("option");o.value=o.textContent=v;sel.append(o)});
+opt($("day"),DAYS);opt($("unit"),UNITS);
+let entries=[],nextId=1;
+function parseQty(s){
+  const m=/^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(s.trim().replace(",", "."));
+  if(!m)return null;
+  const t=Number(m[1])*1000+Number((m[2]||"").padEnd(3,"0"));
+  return t>0?t:null;
+}
+function fmt(t){
+  const f=String(t%1000).padStart(3,"0").replace(/0+$/,"");
+  return Math.floor(t/1000)+(f?"."+f:"");
+}
+function render(){
+  const week=[...entries].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.id-b.id);
+  $("week").replaceChildren(...week.map(e=>{
+    const li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+    s.textContent=`${e.day} · ${e.meal} — ${e.ing} ${fmt(e.q)} ${e.unit}`;
+    b.type="button";b.textContent="Remove";
+    b.setAttribute("aria-label",`Remove ${e.ing} from ${e.day} ${e.meal}`);
+    b.addEventListener("click",()=>{entries=entries.filter(x=>x.id!==e.id);render();$("add").focus()});
+    li.append(s,b);return li;
+  }));
+  const map=new Map(), names=new Map();
+  for(const e of entries){
+    const k=e.ing.toLowerCase()+"\u0000"+e.unit;
+    const label=e.ing.toLowerCase();
+    if(!names.has(label))names.set(label,e.ing);
+    const cur=map.get(k)||{name:names.get(label),unit:e.unit,q:0};
+    cur.q+=e.q;map.set(k,cur);
+  }
+  const items=[...map.entries()].sort((a,b)=>a[0]<b[0]?-1:1);
+  $("shop").replaceChildren(...items.map(([,v])=>{
+    const li=document.createElement("li");li.textContent=`${v.name}: ${fmt(v.q)} ${v.unit}`;return li;
+  }));
+  $("wempty").hidden=entries.length>0;$("sempty").hidden=entries.length>0;
+}
+$("form").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const meal=$("meal").value.trim(),ing=$("ing").value.trim(),q=parseQty($("qty").value);
+  const day=$("day").value,unit=$("unit").value;
+  let msg="";
+  if(!meal)msg="Enter a meal.";else if(!ing)msg="Enter an ingredient.";
+  else if(q===null)msg="Quantity must be a positive number with up to 3 decimal places.";
+  else if(!DAYS.includes(day)||!UNITS.includes(unit))msg="Choose a valid day and unit.";
+  $("err").textContent=msg;
+  $("qty").setAttribute("aria-invalid",String(q===null));
+  if(msg)return;
+  entries.push({id:nextId++,day,meal,ing,q,unit});
+  $("ing").value="";$("qty").value="";$("ing").focus();render();
+});
+render();
+</script>
+</body>
+</html>

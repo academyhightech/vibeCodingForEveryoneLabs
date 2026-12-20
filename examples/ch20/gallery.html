@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Gallery (Simulation)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #1a1a1a;
+    background: #ffffff;
+    overflow-wrap: anywhere;
+  }
+  main { max-width: 40rem; margin: 0 auto; padding: 16px; }
+  .badge {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 2px 10px;
+    border: 2px solid #8a4b00;
+    border-radius: 4px;
+    background: #fff4e0;
+    color: #5c3200;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.875rem;
+  }
+  h1 {
+    margin: 0 0 12px;
+    color: #1f3864;
+    font-size: 1.5rem;
+    border-bottom: 3px solid #2e75b6;
+    padding-bottom: 4px;
+  }
+  h2 { color: #1f3864; font-size: 1.125rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #2e75b6;
+    border-radius: 6px;
+    background: #eef4fb;
+    cursor: pointer;
+  }
+  .toggle input { width: 24px; height: 24px; margin: 0; flex: 0 0 auto; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { margin: 0 0 8px; }
+  li a {
+    display: block;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #c9d6e8;
+    border-radius: 6px;
+    color: #0b4f9c;
+    text-decoration: underline;
+  }
+  li:nth-child(even) a { background: #f3f6fa; }
+  a:focus-visible, input:focus-visible { outline: 3px solid #1f3864; outline-offset: 2px; }
+  .note {
+    padding: 8px 12px;
+    border-left: 4px solid #8a4b00;
+    background: #fff4e0;
+    color: #3d2200;
+  }
+  .note:empty { display: none; }
+  .small { font-size: 0.9375rem; color: #333333; }
+</style>
+</head>
+<body>
+<main>
+  <p class="badge" id="sim-label">Simulation</p>
+  <h1>Demo Gallery</h1>
+
+  <p id="explain">This page is a local simulation only. It runs entirely in your browser from files on your device. It sends nothing over the network and saves nothing: no cookies, no storage, no accounts.</p>
+
+  <label class="toggle" for="show-booking">
+    <input type="checkbox" id="show-booking" checked autocomplete="off">
+    <span>Show booking demo</span>
+  </label>
+
+  <h2 id="list-heading">Chapter demos</h2>
+  <ul id="demo-list" aria-labelledby="list-heading">
+    <li id="split-item"><a id="link-split" href="../ch02/split.html">Bill split demo (Chapter 2)</a></li>
+    <li id="booking-item"><a id="link-booking" href="../ch15/booking.html">Booking demo (Chapter 15)</a></li>
+    <li id="faq-item"><a id="link-faq" href="../ch16/faq.html">FAQ demo (Chapter 16)</a></li>
+  </ul>
+
+  <p id="booking-status" class="note" aria-live="polite"></p>
+
+  <h2>How this works</h2>
+  <p class="small">Unchecking the box removes the booking link from this page in memory only. Nothing is remembered, so reloading the page restores the default view with the booking demo shown.</p>
+  <p class="small" id="recovery"><strong>If a link does not open:</strong> make sure the folders ch02, ch15 and ch16 sit next to this page's folder, then reload this page.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var box = document.getElementById("show-booking");
+  var list = document.getElementById("demo-list");
+  var status = document.getElementById("booking-status");
+  var UNAVAILABLE = "Booking demo unavailable. Check the box or reload the page to show it again.";
+
+  function makeBookingItem() {
+    var li = document.createElement("li");
+    li.id = "booking-item";
+    var a = document.createElement("a");
+    a.id = "link-booking";
+    a.setAttribute("href", "../ch15/booking.html");
+    a.textContent = "Booking demo (Chapter 15)";
+    li.appendChild(a);
+    return li;
+  }
+
+  function render() {
+    var item = document.getElementById("booking-item");
+    if (box.checked) {
+      if (!item) {
+        list.insertBefore(makeBookingItem(), document.getElementById("faq-item"));
+      }
+      status.textContent = "";
+    } else {
+      if (item) { item.remove(); }
+      status.textContent = UNAVAILABLE;
+    }
+  }
+
+  function resetToDefault() {
+    box.checked = true;
+    render();
+  }
+
+  box.addEventListener("change", render);
+  window.addEventListener("pageshow", resetToDefault);
+  resetToDefault();
+})();
+</script>
+</body>
+</html>

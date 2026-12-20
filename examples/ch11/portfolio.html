@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Sam Lee | Portfolio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1a1a;background:#fff}
+header,main,footer{max-width:48rem;margin:0 auto;padding:1rem}
+h1,h2,h3,p,li{overflow-wrap:anywhere;word-break:break-word}
+h1{margin:.25rem 0 .75rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+nav a{display:inline-block;min-height:44px;padding:.6rem .9rem;border:2px solid #1d4ed8;border-radius:.3rem;color:#1d4ed8;text-decoration:none;font-weight:600}
+nav a:hover{background:#eff6ff}
+a:focus,a:focus-visible{outline:3px solid #000;outline-offset:3px;box-shadow:0 0 0 6px #fde047}
+section{padding-top:.5rem}
+article{border:1px solid #6b7280;border-radius:.5rem;padding:1rem;margin:1rem 0}
+.amounts{padding-left:1.25rem}
+.note{background:#f3f4f6;border-left:4px solid #374151;padding:.5rem .75rem}
+footer{color:#374151;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+<p>Fictional demo portfolio</p>
+<h1 id="name">Sam Lee</h1>
+<nav aria-label="Page sections">
+<ul>
+<li><a href="#projects">Projects</a></li>
+<li><a href="#checks">Checks</a></li>
+</ul>
+</nav>
+</header>
+<main>
+<section id="projects" aria-labelledby="projects-heading">
+<h2 id="projects-heading">Projects</h2>
+<article aria-labelledby="long-title">
+<h3 id="long-title">Study assistant</h3>
+<p>A learner can practice three questions offline and see an explanation after each answer.</p>
+<p class="note" id="deck-note">Check the answer key and accepted spellings before using a new deck.</p>
+</article>
+<article aria-labelledby="split-title">
+<h3 id="split-title">Bill splitter</h3>
+<p>A <strong>$100.00</strong> bill split three ways, rounded to whole cents:</p>
+<ul class="amounts" id="split">
+<li>Person 1: <span class="amount">$33.34</span></li>
+<li>Person 2: <span class="amount">$33.33</span></li>
+<li>Person 3: <span class="amount">$33.33</span></li>
+</ul>
+<p>Total: <strong id="split-total">$100.00</strong>. The extra cent goes to Person 1.</p>
+</article>
+</section>
+<section id="checks" aria-labelledby="checks-heading">
+<h2 id="checks-heading">Checks</h2>
+<ul>
+<li>Use Tab and Enter to reach Projects and Checks; the focus ring must stay visible.</li>
+<li>At 320px wide, a long test title wraps with no sideways scrolling.</li>
+<li>Before using a new study deck, check the answer key and accepted spellings.</li>
+<li>The three bill shares add up to exactly $100.00.</li>
+<li>Recovery: if a check fails, restore your copy from the original, make one change and check again.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Fictional demo. Works offline, makes no network requests, and saves nothing.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Club Room FAQ (Simulation)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #1a1a1a;
+    background: #ffffff;
+    min-width: 0;
+  }
+  main { max-width: 36rem; margin: 0 auto; }
+  .badge {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 2px 8px;
+    border: 2px solid #7a4b00;
+    border-radius: 4px;
+    color: #7a4b00;
+    background: #fff4e0;
+    font-weight: 700;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  h1 { font-size: 1.375rem; line-height: 1.25; margin: 0 0 8px; color: #0b2a4a; }
+  p.note { margin: 0 0 16px; color: #333333; }
+  form { display: flex; flex-direction: column; gap: 8px; }
+  label { font-weight: 700; }
+  input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    font: inherit;
+    border: 2px solid #4a5568;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1a1a1a;
+  }
+  button {
+    align-self: flex-start;
+    min-height: 44px;
+    min-width: 88px;
+    padding: 10px 20px;
+    font: inherit;
+    font-weight: 700;
+    color: #ffffff;
+    background: #0b4f9c;
+    border: 2px solid #0b4f9c;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover { background: #083d79; border-color: #083d79; }
+  input:focus-visible, button:focus-visible {
+    outline: 3px solid #f2a900;
+    outline-offset: 2px;
+  }
+  #answer {
+    margin: 16px 0 0;
+    min-height: 1.5em;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  #answer:empty { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <p class="badge">Simulation</p>
+  <h1>Club Room FAQ</h1>
+  <p class="note">This is a simulation. It knows only two questions and does not contact any service.</p>
+  <form id="faq-form" novalidate>
+    <label for="question">Question</label>
+    <input id="question" name="question" type="text" autocomplete="off" spellcheck="false">
+    <button type="submit">Ask</button>
+  </form>
+  <p id="answer" role="status" aria-live="polite"></p>
+</main>
+<script>
+  (function () {
+    "use strict";
+    var ANSWERS = {
+      "when does the room open?": "The room opens at 09:00.",
+      "can two meetings touch?": "Yes. One meeting can end at the same time the next one starts (end equals next start)."
+    };
+    var FALLBACK = "I don't know. Ask the club desk.";
+
+    var form = document.getElementById("faq-form");
+    var input = document.getElementById("question");
+    var answer = document.getElementById("answer");
+
+    function lookup(raw) {
+      var key = String(raw).trim().toLowerCase();
+      return Object.prototype.hasOwnProperty.call(ANSWERS, key) ? ANSWERS[key] : FALLBACK;
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      answer.textContent = lookup(input.value);
+    });
+
+    input.addEventListener("input", function () {
+      answer.textContent = "";
+    });
+  })();
+</script>
+</body>
+</html>

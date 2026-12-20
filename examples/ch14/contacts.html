@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Contacts Demo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;background:#f6f7f9}
+main{max-width:40rem;margin:0 auto;padding:1rem}
+h1{font-size:1.5rem;margin:0 0 .25rem}
+h2{font-size:1.2rem;margin:0 0 .5rem}
+.note{margin:0 0 1rem;color:#3d3d3d}
+form,section{background:#fff;border:1px solid #c5c9d3;border-radius:.5rem;padding:1rem;margin:0 0 1rem}
+label{display:block;font-weight:600;margin-top:.5rem}
+input{display:block;width:100%;font:inherit;min-height:44px;padding:.5rem;border:1px solid #5f6472;border-radius:.375rem;background:#fff;color:#1a1a1a}
+input[aria-invalid="true"]{border:2px solid #b00020}
+.err{color:#b00020;margin:.25rem 0 0;min-height:1.5em;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+button{font:inherit;min-height:44px;padding:.5rem 1rem;border-radius:.375rem;border:2px solid #0b57d0;background:#0b57d0;color:#fff;cursor:pointer}
+button.secondary{background:#fff;color:#0b57d0}
+button:disabled{background:#eceef2;color:#4a4f5a;border-color:#8a909c;cursor:not-allowed}
+:focus-visible{outline:3px solid #1a1a1a;outline-offset:2px}
+input:focus-visible{outline:3px solid #1a1a1a;outline-offset:2px}
+.status{margin:.75rem 0 0;min-height:1.5em;font-weight:600;overflow-wrap:anywhere}
+.head{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+.count{margin:0;color:#3d3d3d}
+ul{list-style:none;margin:.5rem 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem 0;border-top:1px solid #e1e4ea}
+.who{min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
+.name{display:block}
+.mail{display:block;color:#3d3d3d}
+</style>
+</head>
+<body>
+<main>
+<h1>Contacts</h1>
+<p class="note">Fictional demo. Contacts stay only in this page and reset when you reload. Only addresses ending in @example.test are allowed.</p>
+
+<form id="contact-form" aria-labelledby="form-title" novalidate>
+  <h2 id="form-title">Add contact</h2>
+  <label for="name">Name</label>
+  <input id="name" name="name" type="text" autocomplete="off" aria-invalid="false" aria-describedby="name-error">
+  <p id="name-error" class="err"></p>
+  <label for="email">Email</label>
+  <input id="email" name="email" type="text" inputmode="email" autocomplete="off" spellcheck="false" aria-invalid="false" aria-describedby="email-hint email-error">
+  <p id="email-hint" class="count">Example: jo@example.test</p>
+  <p id="email-error" class="err"></p>
+  <div class="actions">
+    <button id="submit-btn" type="submit">Add contact</button>
+    <button id="cancel-btn" type="button" class="secondary" hidden>Cancel edit</button>
+  </div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+</form>
+
+<section aria-labelledby="list-title">
+  <div class="head">
+    <h2 id="list-title">Saved contacts</h2>
+    <button id="undo-btn" type="button" class="secondary" disabled>Undo last edit</button>
+  </div>
+  <p id="count" class="count"></p>
+  <ul id="contact-list"></ul>
+</section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const EMAIL_RE = /^[a-z0-9](?:[a-z0-9._+-]*[a-z0-9])?@example\.test$/;
+  let nextId = 1;
+  const contacts = [
+    { id: nextId++, name: "Jo Park", email: "jo@example.test" },
+    { id: nextId++, name: "Sam Lee", email: "sam@example.test" }
+  ];
+  let editingId = null;
+  let undo = null;
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("contact-form"), nameIn = $("name"), emailIn = $("email");
+  const nameErr = $("name-error"), emailErr = $("email-error");
+  const submitBtn = $("submit-btn"), cancelBtn = $("cancel-btn"), undoBtn = $("undo-btn");
+  const list = $("contact-list"), status = $("status"), title = $("form-title"), count = $("count");
+
+  const announce = (msg) => { status.textContent = msg; };
+
+  function validate(rawName, rawEmail, exceptId) {
+    const name = rawName.trim().replace(/\s+/g, " ");
+    const email = rawEmail.trim().toLowerCase();
+    const errors = {};
+    if (!name) errors.name = "Enter a name.";
+    else if (name.length > 80) errors.name = "Use 80 characters or fewer.";
+    if (!email) errors.email = "Enter an email address.";
+    else if (email.length > 254 || email.includes("..") || !EMAIL_RE.test(email)) {
+      errors.email = "Use an address ending in @example.test, like jo@example.test.";
+    } else if (contacts.some((c) => c.id !== exceptId && c.email === email)) {
+      errors.email = "That email is already in your contacts.";
+    }
+    return { name, email, errors };
+  }
+
+  function showErrors(errors) {
+    [[nameIn, nameErr, errors.name], [emailIn, emailErr, errors.email]].forEach(([input, el, msg]) => {
+      el.textContent = msg || "";
+      input.setAttribute("aria-invalid", msg ? "true" : "false");
+    });
+  }
+
+  function render() {
+    list.replaceChildren();
+    for (const c of contacts) {
+      const li = document.createElement("li");
+      li.dataset.id = String(c.id);
+      const who = document.createElement("div");
+      who.className = "who";
+      const n = document.createElement("strong");
+      n.className = "name";
+      n.textContent = c.name;
+      const e = document.createElement("span");
+      e.className = "mail";
+      e.textContent = c.email;
+      who.append(n, e);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "secondary";
+      b.textContent = "Edit";
+      const shared = contacts.some(other => other.id !== c.id && other.name === c.name);
+      b.setAttribute("aria-label", "Edit " + c.name + (shared ? ", " + c.email : ""));
+      b.addEventListener("click", () => startEdit(c.id));
+      li.append(who, b);
+      list.append(li);
+    }
+    count.textContent = contacts.length + (contacts.length === 1 ? " contact" : " contacts");
+    undoBtn.disabled = !undo;
+  }
+
+  function focusEdit(id) {
+    const b = list.querySelector('li[data-id="' + id + '"] button');
+    if (b) b.focus();
+  }
+
+  function resetForm() {
+    editingId = null;
+    form.reset();
+    title.textContent = "Add contact";
+    submitBtn.textContent = "Add contact";
+    cancelBtn.hidden = true;
+    showErrors({});
+  }
+
+  function startEdit(id) {
+    const c = contacts.find((x) => x.id === id);
+    if (!c) return;
+    editingId = id;
+    nameIn.value = c.name;
+    emailIn.value = c.email;
+    title.textContent = "Edit contact";
+    submitBtn.textContent = "Save changes";
+    cancelBtn.hidden = false;
+    showErrors({});
+    announce("Editing " + c.name + ".");
+    nameIn.focus();
+  }
+
+  function cancelEdit() {
+    const id = editingId;
+    resetForm();
+    announce("Edit canceled.");
+    if (id !== null) focusEdit(id);
+  }
+
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const { name, email, errors } = validate(nameIn.value, emailIn.value, editingId);
+    showErrors(errors);
+    if (errors.name || errors.email) {
+      announce("Not saved. Check the highlighted field.");
+      (errors.name ? nameIn : emailIn).focus();
+      return;
+    }
+    if (editingId === null) {
+      contacts.push({ id: nextId++, name, email });
+      undo = null;
+      resetForm();
+      render();
+      announce("Added " + name + ".");
+      nameIn.focus();
+      return;
+    }
+    const c = contacts.find((x) => x.id === editingId);
+    if (!c) { resetForm(); render(); return; }
+    if (c.name === name && c.email === email) {
+      resetForm();
+      render();
+      announce("No changes to save.");
+      focusEdit(c.id);
+      return;
+    }
+    undo = { id: c.id, name: c.name, email: c.email };
+    c.name = name;
+    c.email = email;
+    resetForm();
+    render();
+    announce("Saved changes to " + name + ".");
+    focusEdit(c.id);
+  });
+
+  cancelBtn.addEventListener("click", cancelEdit);
+  form.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && editingId !== null) { ev.preventDefault(); cancelEdit(); }
+  });
+
+  undoBtn.addEventListener("click", () => {
+    if (!undo) return;
+    const c = contacts.find((x) => x.id === undo.id);
+    const snap = undo;
+    undo = null;
+    resetForm();
+    if (c) { c.name = snap.name; c.email = snap.email; }
+    render();
+    if (c) { announce("Undid last edit. Restored " + c.name + "."); focusEdit(c.id); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
