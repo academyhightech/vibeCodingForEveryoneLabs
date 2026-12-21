@@ -15,7 +15,7 @@ The apps run locally without installation or an AI account. GitHub displays thei
 
 | Chapter | App source | Browser test |
 | --- | --- | --- |
-| 02 | [Build Your First App in 10 Minutes](examples/ch02/split.html) | [Check](examples/ch02/check_split.py) |
+| 02 | [Build Your First App](examples/ch02/split.html) | [Check](examples/ch02/check_split.py) |
 | 06 | [Build a Personal Expense Tracker](examples/ch06/expenses.html) | [Check](examples/ch06/test_expenses.py) |
 | 07 | [Create Your Own Habit Tracker](examples/ch07/habits.html) | [Check](examples/ch07/test_habits.py) |
 | 08 | [Build a Smart To-Do List](examples/ch08/tasks.html) | [Check](examples/ch08/test_tasks.py) |
