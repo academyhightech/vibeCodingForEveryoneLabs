@@ -2,6 +2,10 @@
 
 15 offline browser projects by Prof. Dr. Ismail KIRBAS · [academy/hightech](http://www.academyhightech.com)
 
+## Using and sharing the labs
+
+You can download, run and modify these examples privately for learning. Teachers can demonstrate them live. Share a link to this repository with your class. To republish or distribute original or modified files, get prior written permission from the rights holders via info@academyhightech.com. The [Limited Educational Use License](LICENSE) preserves GitHub viewing and forking rights and applicable legal exceptions.
+
 ## Run your first app
 
 1. [Download all 15 labs as a ZIP](https://github.com/academyhightech/vibeCodingForEveryoneLabs/archive/refs/heads/main.zip) or choose **Code → Download ZIP**.
